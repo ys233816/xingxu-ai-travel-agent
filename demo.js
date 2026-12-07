@@ -1,5 +1,5 @@
 const data = await fetch(new URL("./demo-data.json", import.meta.url)).then((response) => response.json());
-const storageKey = "xingxu:public-demo:v1";
+const storageKey = "xingxu:public-demo:chengde:v2";
 let sessions;
 try { sessions = JSON.parse(localStorage.getItem(storageKey)); } catch {}
 if (!Array.isArray(sessions)) sessions = [];
@@ -20,9 +20,9 @@ function resultFor(message, session, attempt) {
     state: "blocked", message: "当前只提供旅行规划，请前往酒店官方渠道确认房态并预订。",
     nextStep: "可以继续调整行程或查看地图。", plan: null,
   };
-  if (!/杭州|景点|酒店|保留|少|行程|安排/.test(message)) return {
-    state: "clarification", message: "演示版内置杭州三日历史行程。选择杭州示例即可体验，在线生成其他目的地需要运行项目后端。",
-    nextStep: "输入「杭州三日」开始体验。", plan: null,
+  if (!/承德|景点|酒店|保留|少|行程|安排/.test(message)) return {
+    state: "clarification", message: "演示版内置承德三日行程，包含景点、餐饮和酒店房型。",
+    nextStep: "输入「承德三日」开始体验。", plan: null,
   };
   const previous = [...session.messages].reverse().find((entry) => entry.result?.plan)?.result;
   const result = clone(previous ?? data.result);
@@ -42,7 +42,7 @@ function resultFor(message, session, attempt) {
       hotels.forEach((hotel) => { hotel.selected = hotel.name === alternative.name; });
       result.message = "演示调整：切换至历史样例中的另一家酒店，保留景点。房态与价格请在预订前重新核对。";
     } else result.message = "历史样例没有另一家可替换酒店，已保留原候选。";
-  } else result.message = attempt ? "已重新呈现杭州三日历史行程样例。" : data.result.message;
+  } else result.message = attempt ? "已重新呈现承德三日行程。" : data.result.message;
   return result;
 }
 
@@ -139,9 +139,9 @@ window.xingxuDemoFetch = async (input, options = {}) => {
 
 if (!sessions.length) {
   const session = create();
-  session.title = "杭州三日 · 历史行程演示";
+  session.title = "承德三日 · 行程演示";
   session.messages = [
-    { id: ++nextId, role: "user", content: "杭州三天，两个人，少走路、吃本地菜", status: "complete" },
+    { id: ++nextId, role: "user", content: "承德三天，两个人，少走路、吃本地菜", status: "complete" },
     { id: ++nextId, role: "assistant", content: data.result.message, status: "complete", result: clone(data.result) },
   ];
 }
@@ -150,3 +150,8 @@ for (const session of sessions) {
 }
 save();
 await import("./app.js");
+document.querySelector("#samplePromptButton").addEventListener("click", () => {
+  const input = document.querySelector("#messageInput");
+  input.value = "2026-12-09去承德玩3天，两个人，情侣出行，想少走路，也想去吃本地菜。";
+  input.dispatchEvent(new Event("input"));
+});

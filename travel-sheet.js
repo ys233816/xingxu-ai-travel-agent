@@ -1,3 +1,5 @@
+import { parentAttraction } from "./attraction-groups.js";
+
 function coordinates(place) {
   const value = String(place?.location ?? "");
   if (!/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(value)) return null;
@@ -36,6 +38,8 @@ export function travelSheet(plan) {
   const city = plan.constraints?.destination;
   const places = [...(plan.attractions ?? []), ...(plan.dining ?? []), ...(plan.hotels ?? [])];
   const pending = new Set();
+  const scheduled = (plan.days ?? []).flatMap((day) => day.items ?? [])
+    .filter((item) => /景点/.test(item.type ?? "") || (plan.attractions ?? []).some((place) => place.name === item.title));
   const days = (plan.days ?? []).map((day) => {
     let previous = null;
     let missingRoutes = 0;
@@ -43,6 +47,7 @@ export function travelSheet(plan) {
     const backups = [];
     for (const item of day.items ?? []) {
       if (item.time === "前往下一景点") continue;
+      if (parentAttraction(item, scheduled)) continue;
       const place = places.find((candidate) => candidate.name === item.title);
       if (item.time === "室内备选") {
         backups.push({ ...item, mapUrl: mapLink(place ?? { name: item.title }, city) });
@@ -68,7 +73,8 @@ export function travelSheet(plan) {
       }
       if (place && !place.openVerified) pending.add(`确认「${place.name}」${day.date}的营业时间`);
       if (place && (plan.attractions ?? []).includes(place)) pending.add(`查看「${place.name}」官方预约、门票和入园要求`);
-      steps.push({ ...item, transfer, address: place?.address, mapUrl: place ? mapLink(place, city) : null });
+      const entrances = scheduled.filter((candidate) => parentAttraction(candidate, scheduled) === item).map((candidate) => candidate.title);
+      steps.push({ ...item, note: [item.note, entrances.length ? "入口参考：" + entrances.join("、") + "（包含在本次游览内）" : null].filter(Boolean).join(" · "), transfer, address: place?.address, mapUrl: place ? mapLink(place, city) : null });
       if (place) previous = place;
     }
     if (missingRoutes) pending.add(`第 ${day.day} 天有 ${missingRoutes} 段相邻地点通勤待查，出发前在地图确认`);
