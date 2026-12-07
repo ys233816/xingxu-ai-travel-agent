@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="行序 AI 旅行规划 Agent：可观察、可确认、可降级的旅行规划工作台。" />
+    <title>行序 AI · 旅行规划 Agent</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="行序 AI 首页">
+          <span class="brand-mark" data-icon="compass" aria-hidden="true"></span>
+          <span class="brand-copy">
+            <strong>行序</strong>
+            <span>Agent Studio</span>
+          </span>
+        </a>
+
+        <nav class="top-nav" aria-label="主导航">
+          <button class="nav-item is-active" type="button" aria-current="page">工作台</button>
+          <button class="nav-item" id="toolMapButton" type="button">
+            <span data-icon="map" aria-hidden="true"></span>
+            工具地图
+          </button>
+        </nav>
+
+        <div class="top-actions">
+          <span class="demo-flag" id="runtimeFlag"><span class="demo-dot"></span>LIVE · 检查中</span>
+          <button class="button button-ghost button-small" id="newSessionButton" type="button">
+            <span data-icon="plus" aria-hidden="true"></span>新对话
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace chat-workspace">
+        <aside class="session-sidebar" aria-label="会话列表">
+          <details class="session-panel" id="sessionPanel" open>
+            <summary>会话列表</summary>
+            <ul class="session-list" id="sessionList"></ul>
+          </details>
+        </aside>
+        <section class="panel stage-panel chat-panel" aria-label="旅行规划对话">
+          <header class="chat-heading">
+            <div><span class="panel-label">行序 AI</span><h1 id="stageTitle">聊聊你的下一程</h1></div>
+            <span class="live-state" id="liveState">准备就绪</span>
+          </header>
+          <div class="chat-messages" id="chatMessages" role="log" aria-label="旅行对话">
+            <div class="chat-welcome"><span data-icon="compass" aria-hidden="true"></span><h2>今天想去哪儿？</h2><p>告诉我目的地、日期和同行人，剩下的我们一起规划。</p></div>
+          </div>
+          <div class="chat-result-meta" id="resultMeta" hidden>
+            <span class="status-badge status-neutral" id="planState">等待生成</span>
+            <span class="version-pill" id="planVersion">v0</span>
+            <div class="chat-plan-actions">
+              <button class="button button-secondary" id="copyButton" type="button" disabled><span data-icon="copy" aria-hidden="true"></span>复制行程单</button>
+              <button class="button button-primary" id="confirmButton" type="button" disabled><span data-icon="check-circle" aria-hidden="true"></span>确认草稿</button>
+            </div>
+          </div>
+          <div class="chat-composer-wrap">
+            <form class="composer" id="composerForm">
+              <label class="sr-only" for="messageInput">你的旅行需求</label>
+              <textarea id="messageInput" name="message" rows="2" maxlength="600" placeholder="体验杭州三日行程，或输入：少安排一个景点、换家酒店、直接订酒店"></textarea>
+              <div class="composer-footer">
+                <button class="prompt-example" id="samplePromptButton" type="button">杭州三日 · 少走路 · 本地菜<span data-icon="arrow" aria-hidden="true"></span></button>
+                <div class="chat-send-actions">
+                  <button class="send-button" id="sendButton" type="submit" aria-label="发送旅行需求"><span data-icon="send" aria-hidden="true"></span><span>发送</span></button>
+                </div>
+              </div>
+            </form>
+            <p class="chat-footer">交互演示 · 使用历史查询样例 · 数据非实时</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="modal modal-wide" id="toolMapDialog" aria-labelledby="toolMapTitle">
+      <div class="modal-head">
+        <div>
+          <span class="panel-label"><span data-icon="map" aria-hidden="true"></span>TOOL MAP</span>
+          <h2 id="toolMapTitle">工具地图与权限</h2>
+          <p>权限由服务端注册的白名单控制，Prompt 只负责解释边界。</p>
+        </div>
+        <button class="icon-button modal-close" type="button" data-close-dialog="toolMapDialog" aria-label="关闭工具地图">
+          <span data-icon="close" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="tool-summary">
+        <div><strong id="allowedToolCount">6</strong><span>可用只读/内部工具</span></div>
+        <div><strong id="confirmGateCount">4</strong><span>需要用户确认</span></div>
+        <div><strong id="forbiddenToolCount">3</strong><span>完全禁止能力</span></div>
+      </div>
+      <div class="permission-contract-grid" id="permissionContractGrid" aria-label="三色权限契约详情">
+        <div class="permission-contract-card permission-allow skeleton skeleton-line"></div>
+        <div class="permission-contract-card permission-confirm skeleton skeleton-line"></div>
+        <div class="permission-contract-card permission-forbid skeleton skeleton-line"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="tool-table">
+          <thead>
+            <tr><th>工具</th><th>权限</th><th>允许范围</th><th>副作用 / 风险</th></tr>
+          </thead>
+          <tbody id="toolTableBody"></tbody>
+        </table>
+      </div>
+      <div class="boundary-callout">
+        <span data-icon="shield" aria-hidden="true"></span>
+        <div><strong>硬边界示例</strong><p>“直接订酒店并付款”在解析阶段被拦截，服务端没有注册该写工具，因此轨迹中的工具调用数保持为 0。</p></div>
+      </div>
+      <section class="evidence-map-section" aria-labelledby="evidenceMapTitle">
+        <div class="evidence-map-head">
+          <div><span class="panel-label"><span data-icon="trace" aria-hidden="true"></span>EVIDENCE MAP</span><h3 id="evidenceMapTitle">演示分支 → 轨迹证据 → 评测指标</h3></div>
+          <span class="section-note">固定契约</span>
+        </div>
+        <div class="evidence-map-list" id="evidenceMapList">
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-line"></div>
+        </div>
+      </section>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./demo.js"></script>
+  </body>
+</html>
